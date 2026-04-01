@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Belote Calc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ══ TOKENS ══ */
+:root {
+  --ink:    #1a1612;
+  --ink2:   #252018;
+  --ink3:   #302a22;
+  --gold:   #c9a84c;
+  --gold2:  #e8c96e;
+  --cream:  #f5edd8;
+  --muted:  #8a7a5a;
+  --green:  #6abf69;
+  --red:    #e05858;
+  --blue:   #5b9bd5;
+  --ff-h:   'IM Fell English', serif;
+  --ff-b:   'Cormorant Garamond', serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--ff-b);
+  font-size: 17px;
+  min-height: 100vh;
+  overscroll-behavior: none;
+}
+
+#app {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--safe-top);
+  background: var(--ink);
+}
+
+/* ══ SCREENS ══ */
+.screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.screen.active { display: flex; }
+
+/* ══ SETUP ══ */
+#s-setup {
+  align-items: center;
+  justify-content: center;
+  padding: 24px 28px;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.setup-logo {
+  font-family: var(--ff-h);
+  font-size: 36px;
+  color: var(--gold);
+  text-align: center;
+  letter-spacing: 1px;
+}
+.setup-sub {
+  font-size: 16px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: -12px;
+}
+
+.setup-block {
+  width: 100%;
+  max-width: 360px;
+}
+.setup-label {
+  font-family: var(--ff-h);
+  font-size: 13px;
+  color: var(--gold);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.team-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.team-icon {
+  font-size: 26px;
+  width: 40px;
+  text-align: center;
+}
+.team-inputs { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.team-field {
+  background: var(--ink2);
+  border: 1px solid var(--ink3);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--cream);
+  font-family: var(--ff-b);
+  font-size: 16px;
+  width: 100%;
+  outline: none;
+}
+.team-field:focus { border-color: var(--gold); }
+.team-field::placeholder { color: var(--muted); }
+
+.score-target-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--ink2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  max-width: 360px;
+  width: 100%;
+}
+.score-target-label { flex: 1; font-size: 15px; color: var(--cream); }
+.score-target-val {
+  font-family: var(--ff-h);
+  font-size: 18px;
+  color: var(--gold);
+  min-width: 60px;
+  text-align: center;
+}
+.icon-btn {
+  background: none;
+  border: none;
+  color: var(--gold);
+  font-size: 20px;
+  padding: 4px 8px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  color: var(--ink);
+  border: none;
+  border-radius: 14px;
+  padding: 16px 32px;
+  font-family: var(--ff-h);
+  font-size: 18px;
+  cursor: pointer;
+  width: 100%;
+  max-width: 360px;
+  letter-spacing: 0.5px;
+}
+.btn-primary:active { opacity: 0.85; }
+
+/* ══ JEU ══ */
+#s-jeu { flex: 1; overflow: hidden; }
+
+.jeu-header {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px 8px;
+  gap: 8px;
+  border-bottom: 1px solid var(--ink3);
+  flex-shrink: 0;
+}
+.jeu-title {
+  font-family: var(--ff-h);
+  font-size: 20px;
+  color: var(--gold);
+  flex: 1;
+  text-align: center;
+}
+
+/* Score bar */
+.score-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--ink2);
+  gap: 8px;
+  flex-shrink: 0;
+}
+.sb-team {
+  text-align: center;
+}
+.sb-name {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-score {
+  font-family: var(--ff-h);
+  font-size: 28px;
+  color: var(--cream);
+}
+.sb-score.leading { color: var(--gold); }
+.sb-vs {
+  font-family: var(--ff-h);
+  font-size: 14px;
+  color: var(--muted);
+}
+.sb-target {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  padding-bottom: 4px;
+}
+
+/* Manches list */
+.manches-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+.manche-card {
+  background: var(--ink2);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mc-num {
+  font-family: var(--ff-h);
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 22px;
+}
+.mc-info { flex: 1; }
+.mc-preneur {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.mc-preneur span { color: var(--cream); }
+.mc-scores {
+  display: flex;
+  gap: 12px;
+}
+.mc-team-score {
+  font-family: var(--ff-h);
+  font-size: 16px;
+}
+.mc-win  { color: var(--green); }
+.mc-loss { color: var(--red); }
+.mc-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-family: var(--ff-h);
+}
+.badge-ok   { background: rgba(106,191,105,0.2); color: var(--green); }
+.badge-chute{ background: rgba(224,88,88,0.2);   color: var(--red); }
+.mc-del {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px;
+}
+.mc-del:active { color: var(--red); }
+
+.empty-state {
+  text-align: center;
+  color: var(--muted);
+  padding: 40px 20px;
+  font-size: 15px;
+}
+
+.fab {
+  position: absolute;
+  bottom: calc(20px + var(--safe-bot));
+  right: 20px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  color: var(--ink);
+  font-size: 28px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(201,168,76,0.4);
+  line-height: 1;
+}
+.fab:active { transform: scale(0.94); }
+
+/* Win overlay */
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(26,22,18,0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  gap: 16px;
+  padding: 32px;
+}
+.win-overlay.hidden { display: none; }
+.win-emoji { font-size: 72px; }
+.win-title {
+  font-family: var(--ff-h);
+  font-size: 28px;
+  color: var(--gold);
+  text-align: center;
+}
+.win-sub { font-size: 16px; color: var(--muted); text-align: center; }
+.btn-secondary {
+  background: var(--ink3);
+  color: var(--cream);
+  border: 1px solid var(--ink3);
+  border-radius: 14px;
+  padding: 14px 28px;
+  font-family: var(--ff-h);
+  font-size: 16px;
+  cursor: pointer;
+  width: 100%;
+  max-width: 280px;
+}
+
+/* ══ OVERLAYS / MODALS ══ */
+.ov {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.ov.hidden { display: none; }
+
+.sh {
+  background: var(--ink2);
+  border-radius: 20px 20px 0 0;
+  padding-bottom: calc(20px + var(--safe-bot));
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+.sh-handle {
+  width: 40px;
+  height: 4px;
+  background: var(--ink3);
+  border-radius: 2px;
+  margin: 12px auto 0;
+  flex-shrink: 0;
+}
+.sh-head {
+  display: flex;
+  align-items: center;
+  padding: 12px 18px 8px;
+  flex-shrink: 0;
+}
+.sh-title {
+  font-family: var(--ff-h);
+  font-size: 18px;
+  color: var(--gold);
+  flex: 1;
+}
+.sh-body {
+  overflow-y: auto;
+  padding: 8px 18px 0;
+  flex: 1;
+}
+
+/* ══ SAISIE MANCHE ══ */
+.row-label {
+  font-family: var(--ff-h);
+  font-size: 13px;
+  color: var(--gold);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 14px 0 8px;
+}
+
+/* Team selector */
+.team-sel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.team-sel-btn {
+  background: var(--ink3);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 12px;
+  color: var(--cream);
+  font-family: var(--ff-b);
+  font-size: 16px;
+  cursor: pointer;
+  text-align: center;
+}
+.team-sel-btn.selected {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(201,168,76,0.08);
+}
+
+/* Points spinner */
+.pts-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--ink3);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.pts-val {
+  flex: 1;
+  text-align: center;
+  font-family: var(--ff-h);
+  font-size: 28px;
+  color: var(--cream);
+}
+.pts-label {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.pts-spin {
+  background: none;
+  border: none;
+  color: var(--gold);
+  font-size: 28px;
+  padding: 4px 10px;
+  cursor: pointer;
+  line-height: 1;
+  font-family: var(--ff-h);
+}
+.pts-spin:active { opacity: 0.6; }
+
+/* Toggles */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  background: var(--ink3);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+.toggle-label { flex: 1; font-size: 15px; }
+.toggle-sub   { font-size: 12px; color: var(--muted); }
+
+/* Annonces chips */
+.ann-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ann-item {
+  background: var(--ink3);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+  text-align: center;
+}
+.ann-item.active { border-color: var(--gold); background: rgba(201,168,76,0.08); }
+.ann-name { font-size: 14px; color: var(--cream); }
+.ann-pts  { font-family: var(--ff-h); font-size: 13px; color: var(--gold); }
+
+/* Team tabs for annonces */
+.team-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.team-tab {
+  flex: 1;
+  background: var(--ink3);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 8px;
+  font-family: var(--ff-b);
+  font-size: 15px;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: center;
+}
+.team-tab.active { border-color: var(--gold); color: var(--gold); }
+
+/* Preview */
+.preview-box {
+  background: var(--ink3);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 12px;
+}
+.prev-title { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.prev-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.prev-team {
+  text-align: center;
+}
+.prev-team-name { font-size: 12px; color: var(--muted); }
+.prev-team-pts  {
+  font-family: var(--ff-h);
+  font-size: 22px;
+}
+.prev-status {
+  text-align: center;
+  font-family: var(--ff-h);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.btn-valider {
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  color: var(--ink);
+  border: none;
+  border-radius: 14px;
+  padding: 16px;
+  font-family: var(--ff-h);
+  font-size: 18px;
+  cursor: pointer;
+  width: 100%;
+  margin: 14px 0 0;
+  letter-spacing: 0.5px;
+}
+.btn-valider:active { opacity: 0.85; }
+
+/* ══ SETTINGS ══ */
+.sett-row {
+  display: flex;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--ink3);
+  gap: 12px;
+}
+.sett-ico { font-size: 22px; width: 32px; text-align: center; }
+.sett-info { flex: 1; }
+.sett-name { font-size: 16px; }
+.sett-desc { font-size: 12px; color: var(--muted); }
+.sett-row button {
+  background: var(--ink3);
+  border: none;
+  border-radius: 8px;
+  color: var(--red);
+  font-family: var(--ff-b);
+  font-size: 14px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+/* Nos autres apps */
+.apps-scroll {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 6px 0 10px;
+  scrollbar-width: none;
+}
+.apps-scroll::-webkit-scrollbar { display: none; }
+.a-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 72px;
+  text-decoration: none;
+}
+.a-ico  { font-size: 32px; }
+.a-name { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.2; }
+
+.copy {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  padding: 14px 0 4px;
+  line-height: 1.7;
+}
+.copy a { color: var(--muted); }
+
+/* ══ RÈGLES ══ */
+.reg-h {
+  font-family: var(--ff-h);
+  font-size: 15px;
+  color: var(--gold);
+  margin: 14px 0 6px;
+}
+.reg-tb { width: 100%; border-collapse: collapse; }
+.reg-tb td { padding: 4px 0; font-size: 14px; }
+.reg-tb td:last-child { text-align: right; font-family: var(--ff-h); color: var(--gold); }
+.reg-sub { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 4px; }
+
+/* Custom toggle switch */
+.toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute;
+  inset: 0;
+  background: var(--ink2);
+  border-radius: 13px;
+  transition: background 0.2s;
+  cursor: pointer;
+}
+.toggle-track::after {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  background: var(--muted);
+  border-radius: 50%;
+  top: 3px; left: 3px;
+  transition: transform 0.2s, background 0.2s;
+}
+input:checked + .toggle-track { background: rgba(201,168,76,0.2); }
+input:checked + .toggle-track::after {
+  transform: translateX(18px);
+  background: var(--gold);
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ══ SETUP ══ -->
+<div class="screen active" id="s-setup">
+  <div class="setup-logo">🃏 Belote Calc</div>
+  <div class="setup-sub">Calcul automatique des scores</div>
+
+  <div class="setup-block">
+    <div class="setup-label">Équipe 1</div>
+    <div class="team-row">
+      <div class="team-icon">🔵</div>
+      <div class="team-inputs">
+        <input class="team-field" id="t1j1" placeholder="Joueur 1" maxlength="14">
+        <input class="team-field" id="t1j2" placeholder="Joueur 2" maxlength="14">
+      </div>
+    </div>
+  </div>
+
+  <div class="setup-block">
+    <div class="setup-label">Équipe 2</div>
+    <div class="team-row">
+      <div class="team-icon">🔴</div>
+      <div class="team-inputs">
+        <input class="team-field" id="t2j1" placeholder="Joueur 3" maxlength="14">
+        <input class="team-field" id="t2j2" placeholder="Joueur 4" maxlength="14">
+      </div>
+    </div>
+  </div>
+
+  <div class="score-target-row">
+    <div class="score-target-label">Score cible</div>
+    <button class="icon-btn" onclick="changeTarget(-100)">−</button>
+    <div class="score-target-val" id="target-display">1000</div>
+    <button class="icon-btn" onclick="changeTarget(+100)">+</button>
+  </div>
+
+  <button class="btn-primary" onclick="startGame()">Commencer la partie</button>
+</div>
+
+<!-- ══ JEU ══ -->
+<div class="screen" id="s-jeu">
+  <div class="jeu-header">
+    <button class="icon-btn" onclick="openSettings()" style="font-size:22px">⚙️</button>
+    <div class="jeu-title">Belote Calc</div>
+    <button class="icon-btn" onclick="openRegles()" style="font-size:22px">📖</button>
+  </div>
+
+  <div class="score-bar">
+    <div class="sb-team">
+      <div class="sb-name" id="sb-t1-name">Équipe 1</div>
+      <div class="sb-score" id="sb-t1-score">0</div>
+    </div>
+    <div class="sb-vs">vs</div>
+    <div class="sb-team">
+      <div class="sb-name" id="sb-t2-name">Équipe 2</div>
+      <div class="sb-score" id="sb-t2-score">0</div>
+    </div>
+  </div>
+  <div class="sb-target" id="sb-target">Objectif : 1000 pts</div>
+
+  <div class="manches-list" id="manches-list">
+    <div class="empty-state">Aucune manche — appuyez sur + pour commencer !</div>
+  </div>
+
+  <button class="fab" onclick="openManche()">+</button>
+</div>
+
+<!-- ══ WIN OVERLAY ══ -->
+<div class="win-overlay hidden" id="win-overlay">
+  <div class="win-emoji">🏆</div>
+  <div class="win-title" id="win-title">Victoire !</div>
+  <div class="win-sub" id="win-sub"></div>
+  <button class="btn-primary" onclick="startGame(true)" style="max-width:280px;margin-top:8px">Nouvelle partie</button>
+  <button class="btn-secondary" onclick="document.getElementById('win-overlay').classList.add('hidden')">Continuer</button>
+</div>
+
+<!-- ══ MODAL MANCHE ══ -->
+<div class="ov hidden" id="m-manche">
+  <div class="sh">
+    <div class="sh-handle" onclick="closeManche()"></div>
+    <div class="sh-head">
+      <div class="sh-title">Nouvelle manche</div>
+      <button class="icon-btn" onclick="closeManche()">✕</button>
+    </div>
+    <div class="sh-body" id="manche-body"></div>
+  </div>
+</div>
+
+<!-- ══ MODAL SETTINGS ══ -->
+<div class="ov hidden" id="m-settings">
+  <div class="sh">
+    <div class="sh-handle" onclick="closeSettings()"></div>
+    <div class="sh-head">
+      <div class="sh-title">Paramètres</div>
+      <button class="icon-btn" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="sh-body">
+      <div class="sett-row">
+        <div class="sett-ico">🔄</div>
+        <div class="sett-info">
+          <div class="sett-name">Nouvelle manche</div>
+          <div class="sett-desc">Remet les scores à zéro</div>
+        </div>
+        <button onclick="newGame()">Reset</button>
+      </div>
+      <div class="sett-row">
+        <div class="sett-ico">👥</div>
+        <div class="sett-info">
+          <div class="sett-name">Changer les joueurs</div>
+          <div class="sett-desc">Retour à l'écran de démarrage</div>
+        </div>
+        <button onclick="changeJoueurs()">Modifier</button>
+      </div>
+
+      <div class="row-label" style="margin-top:20px">Nos autres apps</div>
+      <div class="apps-scroll">
+        <a class="a-card" href="https://apps.apple.com/fr/app/id6761323546">
+          <div class="a-ico">👑</div><div class="a-name">Rois de France</div>
+        </a>
+        <a class="a-card" href="https://apps.apple.com/fr/app/id6761424444">
+          <div class="a-ico">🎖️</div><div class="a-name">Présidents</div>
+        </a>
+        <a class="a-card" href="https://apps.apple.com/fr/app/id6761334922">
+          <div class="a-ico">🪑</div><div class="a-name">Académie fr.</div>
+        </a>
+        <a class="a-card" href="https://apps.apple.com/fr/app/id6760929391">
+          <div class="a-ico">🎭</div><div class="a-name">Théâtres Paris</div>
+        </a>
+        <a class="a-card" href="https://apps.apple.com/fr/app/id6761293938">
+          <div class="a-ico">🎵</div><div class="a-name">Scènes Paris</div>
+        </a>
+        <a class="a-card" href="https://apps.apple.com/fr/app/id1481989301">
+          <div class="a-ico">🃏</div><div class="a-name">Tarots Calc</div>
+        </a>
+      </div>
+
+      <div class="copy">
+        Belote Calc v1.0 · © Michel Garlandat<br>
+        <a href="https://migapple.github.io">Politique de confidentialité</a> · Aucune donnée collectée
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL RÈGLES ══ -->
+<div class="ov hidden" id="m-regles">
+  <div class="sh">
+    <div class="sh-handle" onclick="closeRegles()"></div>
+    <div class="sh-head">
+      <div class="sh-title">Règles de calcul</div>
+      <button class="icon-btn" onclick="closeRegles()">✕</button>
+    </div>
+    <div class="sh-body" style="font-size:15px;line-height:1.6;padding-bottom:20px">
+      <div class="reg-h">Valeur des cartes — Atout</div>
+      <table class="reg-tb">
+        <tr><td>Valet (le Jalet)</td><td>20 pts</td></tr>
+        <tr><td>9 (la Manille)</td><td>14 pts</td></tr>
+        <tr><td>As</td><td>11 pts</td></tr>
+        <tr><td>10</td><td>10 pts</td></tr>
+        <tr><td>Roi</td><td>4 pts</td></tr>
+        <tr><td>Dame</td><td>3 pts</td></tr>
+        <tr><td>8, 7</td><td>0 pt</td></tr>
+      </table>
+
+      <div class="reg-h">Valeur des cartes — Couleurs</div>
+      <table class="reg-tb">
+        <tr><td>As</td><td>11 pts</td></tr>
+        <tr><td>10</td><td>10 pts</td></tr>
+        <tr><td>Roi</td><td>4 pts</td></tr>
+        <tr><td>Dame</td><td>3 pts</td></tr>
+        <tr><td>Valet</td><td>2 pts</td></tr>
+        <tr><td>9, 8, 7</td><td>0 pt</td></tr>
+      </table>
+      <div class="reg-sub">Total cartes = 152 pts · Dix de der = 10 pts → <b>Total = 162 pts</b></div>
+
+      <div class="reg-h">Victoire / Chute</div>
+      <div class="reg-sub">L'équipe preneuse doit faire <b>plus de points que l'adversaire</b> (81 pts minimum hors annonces).</div>
+      <div class="reg-sub">En cas de <b>chute</b> : l'adversaire remporte les 162 pts de cartes + toutes les annonces des deux équipes.</div>
+      <div class="reg-sub">En cas d'<b>égalité</b> (81 pts chacun) : la preneuse chute — l'adversaire prend tout.</div>
+
+      <div class="reg-h">Belote-Rebelote</div>
+      <div class="reg-sub">Roi + Dame d'atout en main = <b>+20 pts</b> toujours attribués à l'équipe qui les détient (même en cas de chute).</div>
+
+      <div class="reg-h">Annonces</div>
+      <table class="reg-tb">
+        <tr><td>Tierce (3 cartes consécutives)</td><td>20 pts</td></tr>
+        <tr><td>Quarte (4 consécutives)</td><td>50 pts</td></tr>
+        <tr><td>Quinte (5 consécutives)</td><td>100 pts</td></tr>
+        <tr><td>Cinquante (As-10-Roi-Dame-Valet)</td><td>100 pts</td></tr>
+        <tr><td>Cent (5 cartes dont Valet)</td><td>150 pts</td></tr>
+        <tr><td>Carré de Valets</td><td>200 pts</td></tr>
+        <tr><td>Carré de 9</td><td>150 pts</td></tr>
+        <tr><td>Autre carré</td><td>100 pts</td></tr>
+      </table>
+      <div class="reg-sub">Seule l'équipe ayant la <b>meilleure annonce</b> marque ses annonces (en cas d'égalité de valeur : la preneuse l'emporte).</div>
+
+      <div class="reg-h">Arrondi</div>
+      <div class="reg-sub">Les scores sont arrondis aux <b>10 pts</b> les plus proches (5 → arrondi supérieur).</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+// ════ ÉTAT ════
+let ST = {
+  t1: { nom: 'Équipe 1', j1: '', j2: '' },
+  t2: { nom: 'Équipe 2', j1: '', j2: '' },
+  target: 1000,
+  manches: []   // { preneur:1|2, pts:number, dixDeDer:0|1|2, belote:0|1|2, annT1:[...], annT2:[...], result:{s1,s2,chute} }
+};
+
+// ── Formulaire manche en cours ──
+let F = {};
+
+const ANNONCES = [
+  { id:'tierce',   nom:'Tierce',          pts:20  },
+  { id:'quarte',   nom:'Quarte',          pts:50  },
+  { id:'quinte',   nom:'Quinte',          pts:100 },
+  { id:'carre_j',  nom:'Carré de Valets', pts:200 },
+  { id:'carre_9',  nom:'Carré de 9',      pts:150 },
+  { id:'carre',    nom:'Autre carré',     pts:100 },
+];
+
+// ════ PERSIST ════
+function save() { try { localStorage.setItem('bc_state', JSON.stringify(ST)); } catch(e){} }
+function load() { try { const d=localStorage.getItem('bc_state'); if(d){ ST=JSON.parse(d); return true; } } catch(e){} return false; }
+
+// ════ SETUP ════
+let setupTarget = 1000;
+
+function changeTarget(delta) {
+  setupTarget = Math.max(500, Math.min(5000, setupTarget + delta));
+  document.getElementById('target-display').textContent = setupTarget;
+}
+
+function startGame(reset) {
+  if (!reset) {
+    const t1j1 = document.getElementById('t1j1').value.trim() || 'Joueur 1';
+    const t1j2 = document.getElementById('t1j2').value.trim() || 'Joueur 2';
+    const t2j1 = document.getElementById('t2j1').value.trim() || 'Joueur 3';
+    const t2j2 = document.getElementById('t2j2').value.trim() || 'Joueur 4';
+    ST.t1 = { nom: [t1j1, t1j2].join(' & '), j1: t1j1, j2: t1j2 };
+    ST.t2 = { nom: [t2j1, t2j2].join(' & '), j1: t2j1, j2: t2j2 };
+    ST.target = setupTarget;
+  }
+  ST.manches = [];
+  save();
+  showJeu();
+}
+
+function showJeu() {
+  document.getElementById('s-setup').classList.remove('active');
+  document.getElementById('s-jeu').classList.add('active');
+  renderJeu();
+}
+
+// ════ RENDER JEU ════
+function getTotals() {
+  let s1=0, s2=0;
+  for (const m of ST.manches) { s1+=m.result.s1; s2+=m.result.s2; }
+  return { s1, s2 };
+}
+
+function renderJeu() {
+  const { s1, s2 } = getTotals();
+
+  const n1el = document.getElementById('sb-t1-name');
+  const n2el = document.getElementById('sb-t2-name');
+  const s1el = document.getElementById('sb-t1-score');
+  const s2el = document.getElementById('sb-t2-score');
+
+  n1el.textContent = ST.t1.nom;
+  n2el.textContent = ST.t2.nom;
+  s1el.textContent = s1;
+  s2el.textContent = s2;
+  s1el.className = 'sb-score' + (s1 > s2 ? ' leading' : '');
+  s2el.className = 'sb-score' + (s2 > s1 ? ' leading' : '');
+  document.getElementById('sb-target').textContent = `Objectif : ${ST.target} pts`;
+
+  const list = document.getElementById('manches-list');
+  if (!ST.manches.length) {
+    list.innerHTML = '<div class="empty-state">Aucune manche — appuyez sur + pour commencer !</div>';
+    return;
+  }
+
+  list.innerHTML = [...ST.manches].reverse().map((m, ri) => {
+    const i = ST.manches.length - 1 - ri;
+    const preneur = m.preneur === 1 ? ST.t1.nom : ST.t2.nom;
+    const chute = m.result.chute;
+    return `
+    <div class="manche-card">
+      <div class="mc-num">${i+1}</div>
+      <div class="mc-info">
+        <div class="mc-preneur">Preneur : <span>${preneur}</span></div>
+        <div class="mc-scores">
+          <span class="mc-team-score ${m.result.s1>0?'mc-win':'mc-loss'}">${ST.t1.nom.split(' & ')[0]} +${m.result.s1}</span>
+          <span class="mc-team-score ${m.result.s2>0?'mc-win':'mc-loss'}">${ST.t2.nom.split(' & ')[0]} +${m.result.s2}</span>
+        </div>
+      </div>
+      <span class="mc-badge ${chute?'badge-chute':'badge-ok'}">${chute?'Chute':'Réussi'}</span>
+      <button class="mc-del" onclick="delManche(${i})">🗑</button>
+    </div>`;
+  }).join('');
+
+  // Vérifier victoire
+  if (s1 >= ST.target || s2 >= ST.target) {
+    const winner = s1 >= ST.target && s1 >= s2 ? ST.t1.nom : ST.t2.nom;
+    const loser  = winner === ST.t1.nom ? ST.t2.nom : ST.t1.nom;
+    const ws = winner === ST.t1.nom ? s1 : s2;
+    const ls = winner === ST.t1.nom ? s2 : s1;
+    document.getElementById('win-title').textContent = `${winner} gagne !`;
+    document.getElementById('win-sub').textContent = `${ws} pts contre ${ls} pts`;
+    document.getElementById('win-overlay').classList.remove('hidden');
+  }
+}
+
+function delManche(i) {
+  if (!confirm('Supprimer cette manche ?')) return;
+  ST.manches.splice(i, 1);
+  save();
+  renderJeu();
+}
+
+// ════ SAISIE MANCHE ════
+let annTab = 1; // team tab currently shown in annonces
+
+function openManche() {
+  F = {
+    preneur: 1,
+    pts: 81,        // points de cartes du preneur (sur 152 sans dix de der)
+    dixDeDer: 0,    // 0=aucun 1=preneur 2=défense
+    belote: 0,      // 0=aucun 1=preneur 2=défense
+    annT1: [],
+    annT2: []
+  };
+  annTab = 1;
+  renderMancheForm();
+  document.getElementById('m-manche').classList.remove('hidden');
+}
+
+function closeManche() {
+  document.getElementById('m-manche').classList.add('hidden');
+}
+
+function renderMancheForm() {
+  const body = document.getElementById('manche-body');
+  const pv = calcPreview();
+
+  const annTabTarget = annTab === 1 ? F.annT1 : F.annT2;
+
+  body.innerHTML = `
+    <!-- Équipe preneuse -->
+    <div class="row-label">Équipe preneuse</div>
+    <div class="team-sel">
+      <button class="team-sel-btn ${F.preneur===1?'selected':''}" onclick="setPreneur(1)">
+        🔵 ${ST.t1.nom}
+      </button>
+      <button class="team-sel-btn ${F.preneur===2?'selected':''}" onclick="setPreneur(2)">
+        🔴 ${ST.t2.nom}
+      </button>
+    </div>
+
+    <!-- Points de cartes -->
+    <div class="row-label">Points de cartes du preneur (sur 152)</div>
+    <div class="pts-row">
+      <button class="pts-spin" onclick="addPts(-10)">−</button>
+      <button class="pts-spin" onclick="addPts(-1)" style="font-size:18px">−1</button>
+      <div>
+        <div class="pts-val" id="pts-val">${F.pts}</div>
+        <div class="pts-label">/ 152 pts</div>
+      </div>
+      <button class="pts-spin" onclick="addPts(+1)" style="font-size:18px">+1</button>
+      <button class="pts-spin" onclick="addPts(+10)">+</button>
+    </div>
+
+    <!-- Dix de der -->
+    <div class="row-label">Dix de der (+10 pts)</div>
+    <div class="team-sel">
+      <button class="team-sel-btn ${F.dixDeDer===1?'selected':''}" onclick="setDixDeDer(1)">
+        🔵 ${ST.t1.nom.split(' & ')[0]}
+      </button>
+      <button class="team-sel-btn ${F.dixDeDer===2?'selected':''}" onclick="setDixDeDer(2)">
+        🔴 ${ST.t2.nom.split(' & ')[0]}
+      </button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin:-4px 0 4px">Équipe qui remporte le dernier pli</div>
+
+    <!-- Belote-Rebelote -->
+    <div class="row-label">Belote-Rebelote (+20 pts)</div>
+    <div class="team-sel">
+      <button class="team-sel-btn ${F.belote===0?'selected':''}" onclick="setBelote(0)">Aucune</button>
+      <button class="team-sel-btn ${F.belote===1?'selected':''}" onclick="setBelote(1)">🔵 ${ST.t1.nom.split(' & ')[0]}</button>
+      <button class="team-sel-btn ${F.belote===2?'selected':''}" onclick="setBelote(2)">🔴 ${ST.t2.nom.split(' & ')[0]}</button>
+      <div></div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin:-4px 0 4px">Roi + Dame d'atout</div>
+
+    <!-- Annonces -->
+    <div class="row-label">Annonces</div>
+    <div class="team-tabs">
+      <button class="team-tab ${annTab===1?'active':''}" onclick="setAnnTab(1)">🔵 ${ST.t1.nom.split(' & ')[0]}</button>
+      <button class="team-tab ${annTab===2?'active':''}" onclick="setAnnTab(2)">🔴 ${ST.t2.nom.split(' & ')[0]}</button>
+    </div>
+    <div class="ann-grid">
+      ${ANNONCES.map(a => {
+        const list = annTab===1 ? F.annT1 : F.annT2;
+        const active = list.includes(a.id);
+        return `<div class="ann-item ${active?'active':''}" onclick="toggleAnn('${a.id}')">
+          <div class="ann-name">${a.nom}</div>
+          <div class="ann-pts">+${a.pts}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <!-- Preview -->
+    <div class="preview-box">
+      <div class="prev-title">Résultat calculé</div>
+      <div class="prev-scores">
+        <div class="prev-team">
+          <div class="prev-team-name">🔵 ${ST.t1.nom}</div>
+          <div class="prev-team-pts" style="color:${pv.s1>0?'var(--green)':'var(--muted)'}">${pv.s1}</div>
+        </div>
+        <div class="prev-team">
+          <div class="prev-team-name">🔴 ${ST.t2.nom}</div>
+          <div class="prev-team-pts" style="color:${pv.s2>0?'var(--green)':'var(--muted)'}">${pv.s2}</div>
+        </div>
+      </div>
+      <div class="prev-status" style="color:${pv.chute?'var(--red)':'var(--green)'}">
+        ${pv.chute ? '✗ Chute' : '✓ Réussi'} — ${pv.chute ? (F.preneur===1?ST.t1.nom:ST.t2.nom)+' chute' : (F.preneur===1?ST.t1.nom:ST.t2.nom)+' réussit'}
+      </div>
+    </div>
+
+    <button class="btn-valider" onclick="validerManche()">Valider la manche</button>
+    <div style="height:16px"></div>
+  `;
+}
+
+function setPreneur(n) { F.preneur = n; renderMancheForm(); }
+function setDixDeDer(n) { F.dixDeDer = F.dixDeDer===n ? 0 : n; renderMancheForm(); }
+function setBelote(n) { F.belote = n; renderMancheForm(); }
+function setAnnTab(n) { annTab = n; renderMancheForm(); }
+function addPts(d) {
+  F.pts = Math.max(0, Math.min(152, F.pts + d));
+  renderMancheForm();
+}
+function toggleAnn(id) {
+  const list = annTab===1 ? F.annT1 : F.annT2;
+  const idx = list.indexOf(id);
+  if (idx >= 0) list.splice(idx, 1); else list.push(id);
+  renderMancheForm();
+}
+
+// ════ CALCUL ════
+function annSum(ids) {
+  return ids.reduce((s, id) => {
+    const a = ANNONCES.find(x => x.id===id);
+    return s + (a ? a.pts : 0);
+  }, 0);
+}
+
+function maxAnn(ids) {
+  if (!ids.length) return 0;
+  return Math.max(...ids.map(id => { const a=ANNONCES.find(x=>x.id===id); return a?a.pts:0; }));
+}
+
+function calcPreview() {
+  // Points de cartes par équipe
+  const ptsPreneur = F.pts + (F.dixDeDer === (F.preneur) ? 10 : 0);
+  const ptsDefense = (152 - F.pts) + (F.dixDeDer !== 0 && F.dixDeDer !== F.preneur ? 10 : 0)
+                   + (F.dixDeDer === 0 ? 10 : 0); // si personne → preneur par convention, non, dix de der est obligatoire
+
+  // Correction: si dixDeDer=0 → on ne l'attribue à personne (ne devrait pas arriver)
+  const ptsPren = F.pts + (F.dixDeDer === F.preneur ? 10 : 0);
+  const ptsDef  = (152 - F.pts) + (F.dixDeDer !== 0 && F.dixDeDer !== F.preneur ? 10 : 0);
+
+  // Chute si preneur ≤ défense (il faut strictement plus)
+  const chute = ptsPren <= ptsDef;
+
+  // Annonces : seule la meilleure l'emporte (comparaison par valeur max)
+  const maxAnn1 = maxAnn(F.annT1);
+  const maxAnn2 = maxAnn(F.annT2);
+  let annWinner = 0; // 0=aucun, 1=T1, 2=T2
+  if (maxAnn1 > 0 || maxAnn2 > 0) {
+    if (maxAnn1 > maxAnn2) annWinner = 1;
+    else if (maxAnn2 > maxAnn1) annWinner = 2;
+    else annWinner = F.preneur; // égalité → preneuse gagne les annonces
+  }
+
+  const annPts1 = annWinner===1 ? annSum(F.annT1) : 0;
+  const annPts2 = annWinner===2 ? annSum(F.annT2) : 0;
+  const belotePts1 = F.belote===1 ? 20 : 0;
+  const belotePts2 = F.belote===2 ? 20 : 0;
+
+  let s1, s2;
+  if (!chute) {
+    // Réussi : chaque équipe garde ses points de cartes + ses annonces gagnées
+    const cardsT1 = F.preneur===1 ? ptsPren : ptsDef;
+    const cardsT2 = F.preneur===2 ? ptsPren : ptsDef;
+    s1 = round10(cardsT1) + annPts1 + belotePts1;
+    s2 = round10(cardsT2) + annPts2 + belotePts2;
+  } else {
+    // Chute : défense prend tout (162 pts de cartes + toutes annonces)
+    const totalAnn = annSum(F.annT1) + annSum(F.annT2);
+    // Belote reste toujours à son équipe
+    if (F.preneur === 1) {
+      s1 = belotePts1;
+      s2 = 160 + totalAnn + belotePts2; // 162 arrondi à 160
+    } else {
+      s2 = belotePts2;
+      s1 = 160 + totalAnn + belotePts1;
+    }
+  }
+
+  return { s1, s2, chute, ptsPren, ptsDef };
+}
+
+function round10(n) {
+  return Math.round(n / 10) * 10;
+}
+
+function validerManche() {
+  const result = calcPreview();
+  ST.manches.push({ ...F, annT1: [...F.annT1], annT2: [...F.annT2], result });
+  save();
+  closeManche();
+  renderJeu();
+}
+
+// ════ SETTINGS ════
+function openSettings()  { document.getElementById('m-settings').classList.remove('hidden'); }
+function closeSettings() { document.getElementById('m-settings').classList.add('hidden'); }
+
+function newGame() {
+  if (!confirm('Remettre les scores à zéro avec les mêmes joueurs ?')) return;
+  closeSettings();
+  ST.manches = []; save(); renderJeu();
+}
+
+function changeJoueurs() {
+  if (!confirm('Changer les joueurs ? La partie en cours sera perdue.')) return;
+  closeSettings();
+  document.getElementById('s-jeu').classList.remove('active');
+  document.getElementById('s-setup').classList.add('active');
+  document.getElementById('win-overlay').classList.add('hidden');
+}
+
+function openRegles()  { document.getElementById('m-regles').classList.remove('hidden'); }
+function closeRegles() { document.getElementById('m-regles').classList.add('hidden'); }
+
+// ════ INIT ════
+if (load() && ST.manches !== undefined && ST.t1?.nom) {
+  showJeu();
+}
+</script>
+</body>
+</html>

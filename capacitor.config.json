@@ -1,0 +1,14 @@
+{
+  "appId": "fr.michel.garlandat.Tarot-Calc",
+  "appName": "Tarot Calc",
+  "webDir": "public",
+  "backgroundColor": "#1a4a2e",
+  "ios": {
+    "contentInset": "always"
+  },
+  "server": {
+    "allowNavigation": [
+      "apps.apple.com"
+    ]
+  }
+}
